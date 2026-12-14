@@ -1,0 +1,28 @@
+x-app: &app
+  build: { context: ., dockerfile: Dockerfile.dev }
+  env_file: .env
+
+services:
+  mongo:
+    image: mongo:7
+    ports: ["127.0.0.1:27017:27017"]
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      retries: 10
+  api:
+    <<: *app
+    command: npm run dev -w api
+    ports: ["127.0.0.1:4000:4000"]
+    volumes: ["./api/src:/app/api/src"]
+    depends_on:
+      mongo: { condition: service_healthy }
+  web:
+    <<: *app
+    command: npm run dev -w web
+    ports: ["127.0.0.1:3000:3000"]
+    volumes: ["./web/app:/app/web/app", "./web/lib:/app/web/lib"]
+
+volumes:
+  mongo-data:
